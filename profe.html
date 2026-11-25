@@ -397,6 +397,17 @@ function linkAlumno(a) {
 }
 function ejercicio(id) { return P.ejercicios.find(e => String(e.ejercicio_id) === String(id)); }
 function alumno(id) { return P.alumnos.find(a => String(a.usuario_id) === String(id)); }
+function esAdmin() { return P && P.profe && P.profe.rol === 'admin'; }
+function profeDe(id) { return (P.profes || []).find(x => String(x.usuario_id) === String(id)); }
+function nombreProfe(id) { const x = profeDe(id); return x ? x.nombre : 'Sin profe'; }
+function linkProfe(x) {
+  const base = location.origin + location.pathname.replace(/[^/]*$/, '');
+  return `${base}profe.html?p=${encodeURIComponent(x.codigo)}`;
+}
+function selectProfes(id, actual, conVacio) {
+  return `<select class="campo" id="${id}">${conVacio ? `<option value="">Sin profe asignado</option>` : ''}${(P.profes || []).filter(x => x.activo || String(x.usuario_id) === String(actual)).map(x =>
+    `<option value="${esc(x.usuario_id)}" ${String(x.usuario_id) === String(actual) ? 'selected' : ''}>${esc(x.nombre)}</option>`).join('')}</select>`;
+}
 function umbrales() { return String(P.config.alerta_dias || '30,45,60').split(',').map(Number); }
 function nivelRutina(dias) {
   if (dias == null) return '';
@@ -436,7 +447,7 @@ async function cargar() {
 /* ===== Vistas ===== */
 function vLogin() {
   return `
-    <h1>Panel de la profe</h1>
+    <h1>Panel de profe</h1>
     <p class="suave" style="margin:10px 0 18px">Ingresá tu código de profe.</p>
     ${vista.error ? `<p style="color:var(--alerta);margin-bottom:10px">${esc(vista.error)}</p>` : ''}
     <input class="campo" id="codigo-in" autocomplete="off" autocapitalize="none" placeholder="Código de profe">
@@ -450,7 +461,9 @@ function vError() {
 function vAlumnos() {
   const activos = P.alumnos.filter(a => a.activo);
   const filtro = (vista.q || '').trim().toLowerCase();
+  const fp = vista.fprofe || '';
   const lista = P.alumnos
+    .filter(a => !esAdmin() || !fp || (fp === '-' ? !a.profe_id : String(a.profe_id) === fp))
     .filter(a => vista.inactivos || a.activo)
     .filter(a => !filtro || String(a.nombre).toLowerCase().includes(filtro))
     .sort((a, b) => (b.activo - a.activo) || String(a.nombre).localeCompare(String(b.nombre)));
@@ -458,8 +471,13 @@ function vAlumnos() {
   const sinRutina = activos.filter(a => !a.rutina).length;
   return `
     <div class="barra"><p class="suave saludo">Hola, ${esc(P.profe.nombre)}</p>
-      <div style="display:flex;gap:14px"><button class="btn-t" data-a="temas">Estilo</button><button class="btn-t" data-a="nuevoAlumno">+ Alumno</button></div></div>
-    <h1>Tus alumnos</h1>
+      <div style="display:flex;gap:14px"><button class="btn-t" data-a="temas">Estilo</button>${esAdmin() ? '<button class="btn-t" data-a="profes">Profes</button>' : ''}<button class="btn-t" data-a="nuevoAlumno">+ Alumno</button></div></div>
+    <h1>${esAdmin() ? 'Todos los alumnos' : 'Tus alumnos'}</h1>
+    ${esAdmin() ? `<div class="chips" style="margin:14px 0 0">
+      <button data-a="filtroProfe" data-f="" aria-pressed="${!fp}">Todos</button>
+      ${(P.profes || []).filter(x => x.activo).map(x => `<button data-a="filtroProfe" data-f="${esc(x.usuario_id)}" aria-pressed="${fp === String(x.usuario_id)}">${esc(x.nombre)}</button>`).join('')}
+      ${P.alumnos.some(a => !a.profe_id) ? `<button data-a="filtroProfe" data-f="-" aria-pressed="${fp === '-'}">Sin profe</button>` : ''}
+    </div>` : ''}
     <div class="resumen-profe">
       <div class="cifra"><span class="cond">${activos.length}</span><span>activos</span></div>
       <div class="cifra"><span class="cond">${renovar + sinRutina}</span><span>${renovar + sinRutina === 1 ? 'necesita' : 'necesitan'} rutina nueva</span></div>
@@ -480,7 +498,7 @@ function tarjetaAlumno(a) {
   const ult = a.ultima ? `Último entreno ${haceTxt(diasDesde(a.ultima))}` : 'Todavía no entrenó';
   const datos = a.rutina ? `${esc(a.rutina.nombre)}, ${a.sesionesRutina} ${a.sesionesRutina === 1 ? 'sesión' : 'sesiones'}. ${ult}.` : `${ult}.`;
   return `<article class="alumno ${a.activo ? '' : 'inactivo'}">
-    <div class="alumno-cab"><div><h3>${esc(a.nombre)}</h3><p class="datos">${datos}</p></div>${badge}</div>
+    <div class="alumno-cab"><div><h3>${esc(a.nombre)}</h3><p class="datos">${datos}</p>${esAdmin() ? `<p class="datos">Profe: <b>${esc(nombreProfe(a.profe_id))}</b></p>` : ''}</div>${badge}</div>
     <div class="fila">
       <button class="btn btn-s" data-a="compartir" data-id="${esc(a.usuario_id)}">Link</button>
       <button class="btn btn-s" data-a="${a.rutina ? 'editarRutina' : 'nuevaRutina'}" data-id="${esc(a.usuario_id)}">${a.rutina ? 'Rutina' : 'Armar rutina'}</button>
@@ -505,6 +523,55 @@ function vTemas() {
     </div>`;
 }
 
+function vProfes() {
+  if (vista.creado) {
+    const x = profeDe(vista.creado);
+    const link = linkProfe(x);
+    const msg = `¡Hola ${x.nombre}! Este es tu panel de profe en Rutinazo: ${link}\nDesde ahí creás a tus alumnos y les armás las rutinas. El link es personal, no lo compartas.`;
+    return `
+      <div class="barra"><button class="btn-t" data-a="profes">Profes</button><span></span></div>
+      <h1>${esc(x.nombre)} ya tiene su panel</h1>
+      <p class="suave" style="margin-top:8px">Con este link entra a su panel y ve solo a sus alumnos.</p>
+      <div class="link-caja">${esc(link)}</div>
+      <button class="btn btn-s" style="margin-top:10px" data-a="copiar" data-txt="${esc(link)}">Copiar link</button>
+      <a class="btn btn-s" style="margin-top:10px" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Enviar por WhatsApp</a>`;
+  }
+  const cuenta = id => P.alumnos.filter(a => String(a.profe_id) === String(id) && a.activo).length;
+  return `
+    <div class="barra"><button class="btn-t" data-a="volver">Alumnos</button><span></span></div>
+    <h1>Profes</h1>
+    <p class="suave" style="margin-top:6px">Cada profe ve solo a sus alumnos. Vos ves a todos.</p>
+    ${(P.profes || []).length ? (P.profes || []).map(x => `<article class="alumno ${x.activo ? '' : 'inactivo'}">
+      <div class="alumno-cab"><div><h3>${esc(x.nombre)}</h3><p class="datos">${cuenta(x.usuario_id)} ${cuenta(x.usuario_id) === 1 ? 'alumno activo' : 'alumnos activos'}</p></div>${x.activo ? '' : '<span class="badge">Inactivo</span>'}</div>
+      <div class="fila">
+        <button class="btn btn-s" data-a="linkProfe" data-id="${esc(x.usuario_id)}">Link</button>
+        <button class="btn btn-s" data-a="verAlumnosDe" data-id="${esc(x.usuario_id)}">Alumnos</button>
+        <button class="btn btn-s" style="flex:0 0 52px" data-a="masProfe" data-id="${esc(x.usuario_id)}" aria-label="Más opciones de ${esc(x.nombre)}">⋯</button>
+      </div></article>`).join('') : '<p class="vacio-txt" style="margin-top:12px">Todavía no hay profes.</p>'}
+    <label class="etq" for="nombre-profe">Nuevo profe</label>
+    <input class="campo" id="nombre-profe" autocomplete="off" placeholder="Nombre o apodo">
+    <button class="btn btn-p" style="margin-top:12px" data-a="crearProfe">Crear y generar link</button>`;
+}
+function pintarLinkProfe(x) {
+  const link = linkProfe(x);
+  $('#capa').innerHTML = `<div class="hoja" role="dialog" aria-label="Link de ${esc(x.nombre)}">
+    <h3>Panel de ${esc(x.nombre)}</h3>
+    <p class="suave chico">Es personal: con este link entra a su panel y ve solo a sus alumnos.</p>
+    <div class="link-caja">${esc(link)}</div>
+    <button class="btn btn-s" data-a="copiar" data-txt="${esc(link)}">Copiar link</button>
+    <button class="btn btn-t" data-a="cerrarCapa">Cerrar</button></div>`;
+}
+function pintarMasProfe(x) {
+  $('#capa').innerHTML = `<div class="hoja" role="dialog" aria-label="Opciones de ${esc(x.nombre)}">
+    <h3>${esc(x.nombre)}</h3>
+    <label class="etq" for="renombrar-profe">Nombre</label>
+    <div class="fila" style="margin-top:6px"><input class="campo" id="renombrar-profe" value="${esc(x.nombre)}" style="margin:0" autocomplete="off">
+      <button class="btn btn-s" style="flex:0 0 auto;margin:0;width:auto" data-a="renombrarProfe" data-id="${esc(x.usuario_id)}">Guardar</button></div>
+    <button class="btn btn-s" data-a="activarProfe" data-id="${esc(x.usuario_id)}" data-v="${x.activo ? '0' : '1'}">${x.activo ? 'Desactivar profe' : 'Reactivar profe'}</button>
+    ${x.activo ? '<p class="suave chico" style="margin-top:6px">Desactivarlo bloquea su panel. Sus alumnos siguen entrenando normalmente y los podés reasignar.</p>' : ''}
+    <button class="btn btn-t" data-a="cerrarCapa">Cerrar</button></div>`;
+}
+
 function vNuevoAlumno() {
   if (vista.creado) {
     const a = alumno(vista.creado);
@@ -521,6 +588,7 @@ function vNuevoAlumno() {
     <h1>Nuevo alumno</h1>
     <label class="etq" for="nombre-alumno">Nombre</label>
     <input class="campo" id="nombre-alumno" autocomplete="off" placeholder="Ej.: Juli Pérez">
+    ${esAdmin() ? `<label class="etq" for="profe-alumno">Profe</label>${selectProfes('profe-alumno', vista.fprofe && vista.fprofe !== '-' ? vista.fprofe : '', true)}` : ''}
     <button class="btn btn-p" style="margin-top:16px" data-a="crearAlumno">Crear y generar link</button>`;
 }
 
@@ -792,6 +860,9 @@ function pintarMas(a) {
     <label class="etq" for="renombrar">Nombre</label>
     <div class="fila" style="margin-top:6px"><input class="campo" id="renombrar" value="${esc(a.nombre)}" style="margin:0" autocomplete="off">
       <button class="btn btn-s" style="flex:0 0 auto;margin:0;width:auto" data-a="renombrar" data-id="${esc(a.usuario_id)}">Guardar</button></div>
+    ${esAdmin() ? `<label class="etq" for="reasignar">Profe asignado</label>
+      <div class="fila" style="margin-top:6px">${selectProfes('reasignar', a.profe_id, true).replace('class="campo"', 'class="campo" style="margin:0"')}
+        <button class="btn btn-s" style="flex:0 0 auto;margin:0;width:auto" data-a="reasignar" data-id="${esc(a.usuario_id)}">Guardar</button></div>` : ''}
     <button class="btn btn-s" data-a="activar" data-id="${esc(a.usuario_id)}" data-v="${a.activo ? '0' : '1'}">${a.activo ? 'Desactivar alumno' : 'Reactivar alumno'}</button>
     ${a.activo ? '<p class="suave chico" style="margin-top:6px">Desactivarlo bloquea su link, pero no borra nada de su historial.</p>' : ''}
     <button class="btn btn-t" data-a="cerrarCapa">Cerrar</button></div>`;
@@ -895,15 +966,48 @@ const A = {
       aviso('No se pudo guardar el estilo. Revisá la conexión.');
     }
   },
+  filtroProfe(d) { vista.fprofe = d.f; render(); },
+  profes() { cerrarCapa(); vista = { p: 'profes' }; render(); window.scrollTo(0, 0); },
+  verAlumnosDe(d) { vista = { p: 'alumnos', fprofe: d.id }; render(); window.scrollTo(0, 0); },
+  linkProfe(d) { pintarLinkProfe(profeDe(d.id)); },
+  masProfe(d) { pintarMasProfe(profeDe(d.id)); },
+  async crearProfe() {
+    const nombre = ($('#nombre-profe').value || '').trim();
+    if (!nombre) { aviso('Escribí el nombre del profe'); return; }
+    if (ocupado) return; ocupado = true;
+    try {
+      const res = await apiPost({ action: 'crearProfe', nombre });
+      if (!res.ok) { aviso('No se pudo crear: ' + res.error); return; }
+      P.profes.push(res.profe);
+      vista = { p: 'profes', creado: res.profe.usuario_id }; render(); window.scrollTo(0, 0);
+    } catch (e) { aviso('Sin conexión'); } finally { ocupado = false; }
+  },
+  async renombrarProfe(d) {
+    const nombre = ($('#renombrar-profe').value || '').trim(); if (!nombre) return;
+    try { const res = await apiPost({ action: 'actualizarProfe', usuario_id: d.id, nombre }); if (!res.ok) throw new Error(res.error); profeDe(d.id).nombre = nombre; cerrarCapa(); render(); aviso('Nombre actualizado'); }
+    catch (e) { aviso('No se pudo guardar'); }
+  },
+  async activarProfe(d) {
+    const activo = d.v === '1';
+    try { const res = await apiPost({ action: 'actualizarProfe', usuario_id: d.id, activo }); if (!res.ok) throw new Error(res.error); profeDe(d.id).activo = activo; cerrarCapa(); render(); aviso(activo ? 'Profe reactivado' : 'Profe desactivado'); }
+    catch (e) { aviso('No se pudo guardar'); }
+  },
+  async reasignar(d) {
+    const profe_id = ($('#reasignar') || {}).value || '';
+    try { const res = await apiPost({ action: 'actualizarAlumno', usuario_id: d.id, profe_id }); if (!res.ok) throw new Error(res.error); alumno(d.id).profe_id = profe_id; cerrarCapa(); render(); aviso(profe_id ? `Ahora es alumno de ${nombreProfe(profe_id)}` : 'Quedó sin profe asignado'); }
+    catch (e) { aviso('No se pudo reasignar'); }
+  },
   nuevoAlumno() { vista = { p: 'nuevoAlumno' }; render(); setTimeout(() => { const i = $('#nombre-alumno'); if (i) i.focus(); }, 50); },
   async crearAlumno() {
     const nombre = ($('#nombre-alumno').value || '').trim();
     if (!nombre || ocupado) { if (!nombre) aviso('Escribí el nombre'); return; }
     ocupado = true;
     try {
-      const res = await apiPost({ action: 'crearAlumno', nombre });
+      const body = { action: 'crearAlumno', nombre };
+      if (esAdmin()) body.profe_id = ($('#profe-alumno') || {}).value || '';
+      const res = await apiPost(body);
       if (!res.ok) { aviso('No se pudo crear: ' + res.error); return; }
-      P.alumnos.push(Object.assign({ rutina: null, rutinas: [], ultima: '', sesiones: 0, sesionesRutina: 0 }, res.alumno, { activo: true }));
+      P.alumnos.push(Object.assign({ rutina: null, rutinas: [], ultima: '', sesiones: 0, sesionesRutina: 0 }, res.alumno, { activo: true, profe_id: String(res.alumno.profe_id || '') }));
       vista = { p: 'nuevoAlumno', creado: res.alumno.usuario_id }; render();
     } catch (e) { aviso('Sin conexión'); } finally { ocupado = false; }
   },
@@ -1052,11 +1156,12 @@ document.addEventListener('keydown', e => {
   if (e.key !== 'Enter') return;
   if (e.target.id === 'codigo-in') A.entrar();
   if (e.target.id === 'nombre-alumno') A.crearAlumno();
+  if (e.target.id === 'nombre-profe') A.crearProfe();
 });
 
 /* ===== Render y arranque ===== */
 function render() {
-  const vistas = { login: vLogin, error: vError, alumnos: vAlumnos, nuevoAlumno: vNuevoAlumno, editor: vEditor, temas: vTemas };
+  const vistas = { login: vLogin, error: vError, alumnos: vAlumnos, nuevoAlumno: vNuevoAlumno, editor: vEditor, temas: vTemas, profes: vProfes };
   $('#app').innerHTML = vista.p === 'cargando' ? '<p class="suave">Cargando…</p>' : (vistas[vista.p] || vAlumnos)();
 }
 function arrancar() {
