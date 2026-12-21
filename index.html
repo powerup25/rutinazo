@@ -100,7 +100,7 @@
   --tinta:#F3F5F9; --suave:#9AA2B4; --linea:#2A2F3B;
   --accion:#E3262F; --sobre-accion:#FFFFFF; --acento-txt:#FF5A61;
   --hecho:#2E6FE6; --sobre-hecho:#FFFFFF; --hecho-suave:#142441; --hecho-txt:#6FA0FF;
-  --descanso:#E9ECF2; --descanso-suave:#1E222C; --alerta:#FF5A61;
+  --descanso:#F5C518; --descanso-suave:#2A2414; --alerta:#FF5A61;
   --heroe:linear-gradient(90deg,#E3262F,#2E6FE6);
   color-scheme:dark;
 }
@@ -206,6 +206,31 @@ button{cursor:pointer;border:0;background:none;padding:0}
 .anillo svg{width:100%;height:100%;transform:rotate(-90deg)}
 .anillo .cuenta{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:"Nunito",system-ui,sans-serif;font-weight:800;font-size:clamp(4rem,19vw,5.5rem);font-variant-numeric:tabular-nums}
 .descanso .fila{width:100%;max-width:400px}
+/* Descanso: pantalla de color propio, distinta de todo lo demás */
+.descanso.pausa{background:var(--descanso);color:#24180A}
+.descanso.pausa .suave,.descanso.pausa .t-sub{color:rgba(36,24,10,.75)}
+.descanso.pausa .anillo .pista{stroke:rgba(36,24,10,.16)}
+.descanso.pausa .anillo .arco{stroke:#24180A}
+.descanso.pausa .btn-s{background:rgba(255,255,255,.55);border-color:rgba(36,24,10,.22);color:#24180A}
+.descanso.pausa .btn-p{background:#24180A;color:#FFF7EC}
+.p-emoji{font-size:2.8rem;line-height:1;margin-bottom:6px;animation:respirar 4s ease-in-out infinite}
+.p-tit{font-weight:800;font-size:clamp(1.9rem,8vw,2.4rem);line-height:1.1}
+.cuenta.fin{animation:latido .5s ease-in-out infinite}
+@keyframes respirar{0%,100%{transform:scale(1)}50%{transform:scale(1.15)}}
+@keyframes latido{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
+/* Timer de ejercicio: tinte del color de acción */
+.descanso.timer-ej{background:var(--fondo);background:color-mix(in srgb,var(--accion) 16%,var(--fondo))}
+.descanso.timer-ej.pausa{background:var(--descanso)}
+.descanso.timer-ej .t-lado{font-weight:800;font-size:clamp(1.6rem,7vw,2rem);margin-top:6px}
+.chip-lados{min-height:38px;padding:0 14px;border-radius:999px;border:1.5px solid var(--linea);background:var(--fondo);font-weight:700;font-size:.88rem;color:var(--suave);margin:-2px 0 12px}
+.chip-lados[aria-pressed="true"]{border-color:var(--accion);color:var(--acento-txt);background:var(--hundido)}
+/* Festejos */
+#fiesta{position:fixed;inset:0;pointer-events:none;z-index:40;overflow:hidden}
+#fiesta canvas{position:absolute;inset:0;width:100%;height:100%}
+.cae{position:absolute;top:-14vh;font-size:var(--t,2.4rem);line-height:1;animation:caer var(--d,1.6s) cubic-bezier(.35,.05,.65,1) var(--r,0s) forwards;will-change:transform}
+@keyframes caer{0%{transform:translateY(0) rotate(0)}100%{transform:translateY(122vh) rotate(var(--g,180deg))}}
+.fiesta-msg{position:absolute;left:50%;top:34%;transform:translate(-50%,-50%);background:var(--superficie);color:var(--tinta);padding:16px 26px;border-radius:26px;font-weight:800;font-size:1.35rem;box-shadow:0 12px 40px rgba(0,0,0,.28);text-align:center;white-space:nowrap;animation:pop var(--dur,2.4s) ease forwards}
+@keyframes pop{0%{opacity:0;transform:translate(-50%,-50%) scale(.5)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.1)}22%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-62%) scale(1)}}
 
 /* Esfuerzo */
 .esf{background:var(--superficie);border-radius:var(--radio-c);padding:14px;margin-bottom:10px}
@@ -284,7 +309,7 @@ button.video-link{border:0;cursor:pointer;font:inherit;font-weight:700;font-size
 /* ===== Configuración ===== */
 const API_URL = 'https://script.google.com/macros/s/AKfycbyXTJNA6UevQVav4_562YObFajwNaltU_gnnbWkByrbNLH05sWKiFJYwGk54EVZef6I/exec';
 
-const K = { codigo: 'rut.codigo', cache: 'rut.cache', cola: 'rut.cola', sesion: 'rut.sesion', tema: 'rut.tema' };
+const K = { codigo: 'rut.codigo', cache: 'rut.cache', cola: 'rut.cola', sesion: 'rut.sesion', tema: 'rut.tema', sonido: 'rut.sonido' };
 const TEMAS = [
   { id: 'clasico',    nombre: 'Classic',          desc: 'Violeta y menta, claro u oscuro según tu celu' },
   { id: 'pastel',     nombre: 'Pastel',           desc: 'Lavanda, menta y durazno' },
@@ -329,7 +354,7 @@ function tienePeso(item, valor) { return num(item.peso) != null || valor != null
 function modoPeso(item) { return item.peso_modo || (S && S.conPeso && S.conPeso[item.ejercicio_id]) || 'total'; }
 function fmtPeso(p, modo) { return p == null ? '' : `${fmtNum(p)} kg${modo === 'c/u' ? ' c/u' : ''}`; }
 function unidadReps(item) { return item.unidad === 'seg' ? 's' : (verdadero(item.por_lado) ? 'c/lado' : 'reps'); }
-function fmtReps(r, item) { if (r == null) return ''; return item.unidad === 'seg' ? `${fmtNum(r)} s` : `${fmtNum(r)}${verdadero(item.por_lado) ? ' c/lado' : ''}`; }
+function fmtReps(r, item) { if (r == null) return ''; return item.unidad === 'seg' ? `${fmtNum(r)} s${verdadero(item.por_lado) ? ' c/lado' : ''}` : `${fmtNum(r)}${verdadero(item.por_lado) ? ' c/lado' : ''}`; }
 function fmtSerie(p, r, item) {
   const pp = p == null ? '' : `${fmtNum(p)} kg${item.peso_modo === 'c/u' ? ' c/u' : ''}`;
   const rr = fmtReps(r, item);
@@ -577,6 +602,27 @@ function pendientesSesion() {
   });
   return Object.values(out).map(o => { o.vueltas.sort((a, b) => a - b); return o; });
 }
+// Cuándo recordar un salteado, según el motivo:
+//  'siempre' → máquina ocupada: al terminar cada circuito, hasta el final
+//  'final'   → sin tiempo, otro o sin motivo: una sola vez, al terminar el último circuito
+//  'nunca'   → molestia o dolor, no sé hacerlo: no se vuelve a preguntar
+function modoRecordatorio(motivo) {
+  const m = String(motivo || '').toLowerCase();
+  if (m.includes('ocupad')) return 'siempre';
+  if (m.includes('molestia') || m.includes('dolor') || m.includes('no sé') || m.includes('no se hacer')) return 'nunca';
+  return 'final';
+}
+// Los salteados que corresponde mostrar en el cierre del circuito actual
+function pendientesAMostrar() {
+  const ultimo = esUltimoCircuito();
+  return pendientesSesion().filter(p => {
+    const modo = modoRecordatorio(p.motivo);
+    if (modo === 'siempre') return !(S.pospuestos && S.pospuestos[p.k] === S.bi);
+    if (modo === 'final') return ultimo;
+    return false;
+  });
+}
+
 function borradorRec(item) {
   const r = S.recup;
   if (r.borr) return r.borr;
@@ -620,7 +666,7 @@ function revisar() {
     S.descansoTotal = bl.descanso;
   } else {
     const algoHecho = bl.items.some(it => Object.keys(S.marcas).some(k => k.startsWith(S.bi + '|') && k.endsWith('|' + it.ejercicio_id) && S.marcas[k].estado !== 'salteado'));
-    if (algoHecho || pendientesSesion().length) S.fase = 'esfuerzo'; else return cerrarBloque();
+    if (algoHecho || pendientesAMostrar().length) S.fase = 'esfuerzo'; else return cerrarBloque();
   }
 }
 
@@ -699,6 +745,7 @@ function finalizar(estado, yaEnviado) {
   S.fase = 'resumen'; S.descansoHasta = null;
   guardarS(); soltarWakeLock(); cerrarCapa();
   vista = { p: 'entreno' }; render(); window.scrollTo(0, 0);
+  if (estado === 'completa' && S.resumen.hechos > 0) celebrarFinal();
 }
 
 function calcularResumen(estado) {
@@ -740,29 +787,50 @@ function calcularResumen(estado) {
 }
 
 /* ===== Timer de ejercicios por tiempo ===== */
-let sonoArranque = false;
+// ¿El timer va de los dos lados? Lo marca la profe ("Por lado") y el alumno lo puede cambiar en la tarjeta.
+function dosLados(item, ej) {
+  const o = S && S.lados ? S.lados[ej] : undefined;
+  return o !== undefined ? !!o : verdadero(item.por_lado);
+}
+function textoTimer(ej, seg) {
+  const item = itemDe(ej);
+  return `Iniciar ${fmtNum(seg)} s${item && dosLados(item, ej) ? ' × 2 lados' : ''}`;
+}
+function segCambio() { return Math.max(2, Math.round(num(D.config.cambio_lado_seg) || 5)); }
 function iniciarTimerEj(ej) {
   const item = itemDe(ej), b = draft(ej);
   const seg = Math.max(1, Math.round(b.reps || num(item.reps) || 30));
-  const t0 = Date.now();
-  S.timerEj = { ej, prepHasta: t0 + 3000, hasta: t0 + 3000 + seg * 1000, total: seg };
-  sonoArranque = false;
+  const lados = dosLados(item, ej) ? 2 : 1;
+  const fases = [];
+  let t = Date.now();
+  fases.push({ tipo: 'prep', ini: t, fin: t += 3000 });
+  for (let l = 1; l <= lados; l++) {
+    if (l > 1) fases.push({ tipo: 'cambio', ini: t, fin: t += segCambio() * 1000 });
+    fases.push({ tipo: 'lado', n: l, ini: t, fin: t += seg * 1000 });
+  }
+  S.timerEj = { ej, fases, total: seg, lados, hasta: t };
   guardarS(); pintarTimerEj();
 }
+function faseTimer(tt, ms) { return tt.fases.find(f => ms < f.fin) || null; }
 function pintarTimerEj() {
   const t = S.timerEj;
   if (!t) return;
+  if (!t.fases) {   // timer empezado con una versión anterior de la app
+    t.fases = [{ tipo: 'prep', ini: t.prepHasta - 3000, fin: t.prepHasta }, { tipo: 'lado', n: 1, ini: t.prepHasta, fin: t.hasta }];
+    t.lados = 1;
+  }
   if (Date.now() >= t.hasta) { terminarTimerEj(true, t.total); return; }
   const C = 2 * Math.PI * 46;
   const nombre = S.reemplazos[t.ej] ? S.reemplazos[t.ej].nombre : nombreEj(t.ej);
   $('#capa').innerHTML = `
-    <div class="descanso" role="dialog" aria-label="Timer de ${esc(nombre)}">
+    <div class="descanso timer-ej" id="timer-caja" role="dialog" aria-label="Timer de ${esc(nombre)}">
       <p class="t-lbl">${esc(nombre)}</p>
+      <p class="t-lado" id="t-lado"></p>
       <p class="t-sub" id="t-sub">Preparate</p>
       <div class="anillo">
         <svg viewBox="0 0 100 100" aria-hidden="true">
-          <circle cx="50" cy="50" r="46" fill="none" stroke="var(--linea)" stroke-width="5"/>
-          <circle id="arco" cx="50" cy="50" r="46" fill="none" stroke="var(--accion)" stroke-width="5" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="0"/>
+          <circle class="pista" cx="50" cy="50" r="46" fill="none" stroke="var(--linea)" stroke-width="5"/>
+          <circle class="arco" id="arco" cx="50" cy="50" r="46" fill="none" stroke="var(--accion)" stroke-width="5" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="0"/>
         </svg>
         <div class="cuenta" id="cuenta"></div>
       </div>
@@ -772,31 +840,41 @@ function pintarTimerEj() {
       </div>
     </div>`;
   clearInterval(tick);
+  let faseVista = null, segVisto = null;
   const actualizar = () => {
     const ahoraMs = Date.now(), tt = S.timerEj;
     if (!tt) return;
-    if (ahoraMs >= tt.hasta) { terminarTimerEj(true, tt.total); return; }
-    const c = $('#cuenta'), a = $('#arco'), s = $('#t-sub');
-    if (ahoraMs < tt.prepHasta) {
-      if (c) c.textContent = Math.ceil((tt.prepHasta - ahoraMs) / 1000);
-      if (s) s.textContent = 'Preparate';
-      if (a) a.setAttribute('stroke-dashoffset', '0');
-      return;
+    const f = faseTimer(tt, ahoraMs);
+    if (!f) { terminarTimerEj(true, tt.total); return; }
+    const c = $('#cuenta'), a = $('#arco'), s = $('#t-sub'), l = $('#t-lado'), caja = $('#timer-caja');
+    const resta = (f.fin - ahoraMs) / 1000, seg = Math.ceil(resta);
+    if (f !== faseVista) {
+      // cambio de fase: textos, color y sonido
+      if (faseVista) {
+        if (f.tipo === 'lado') SFX.go();
+        if (f.tipo === 'cambio') { SFX.cambio(); if (navigator.vibrate) navigator.vibrate([120, 80, 120]); }
+      }
+      faseVista = f;
+      if (caja) caja.classList.toggle('pausa', f.tipo === 'cambio');
+      if (l) l.textContent = f.tipo === 'cambio' ? '🔄 Cambiá de lado' : (tt.lados > 1 ? `Lado ${f.n || 1} de ${tt.lados}` : '');
+      if (s) s.textContent = f.tipo === 'prep' ? 'Preparate' : f.tipo === 'cambio' ? 'El otro lado arranca en…' : '¡Dale!';
     }
-    if (!sonoArranque) { sonoArranque = true; pitido(); }
-    const r = (tt.hasta - ahoraMs) / 1000;
-    if (c) c.textContent = Math.ceil(r);
-    if (s) s.textContent = '¡Dale!';
-    if (a) a.setAttribute('stroke-dashoffset', String(C * (1 - r / tt.total)));
+    if (seg !== segVisto) {
+      segVisto = seg;
+      if (c) { c.textContent = seg; c.classList.toggle('fin', seg <= 3); }
+      if (seg <= 3 && seg > 0) SFX.tick();
+    }
+    const dur = f.tipo === 'lado' ? tt.total : (f.fin - f.ini) / 1000;
+    if (a) a.setAttribute('stroke-dashoffset', String(C * (1 - resta / dur)));
   };
   actualizar();
-  tick = setInterval(actualizar, 200);
+  tick = setInterval(actualizar, 100);
 }
 function terminarTimerEj(completo, segundos) {
   const t = S.timerEj;
   clearInterval(tick); tick = null;
   S.timerEj = null;
-  if (completo) sonar();
+  if (completo) SFX.fin();
   $('#capa').innerHTML = ''; op = null;
   if (t && segundos > 0) {
     draft(t.ej).reps = segundos;
@@ -804,13 +882,155 @@ function terminarTimerEj(completo, segundos) {
     else A.hecho({ ej: t.ej });
   } else { guardarS(); render(); }
 }
-function pitido() {
-  if (navigator.vibrate) navigator.vibrate(120);
-  if (!audio) return;
-  const o = audio.createOscillator(), g = audio.createGain(), s = audio.currentTime;
-  o.frequency.value = 660; o.connect(g); g.connect(audio.destination);
-  g.gain.setValueAtTime(0.0001, s); g.gain.exponentialRampToValueAtTime(0.3, s + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, s + 0.18);
-  o.start(s); o.stop(s + 0.2);
+function pitido() { if (navigator.vibrate) navigator.vibrate(120); SFX.go(); }
+
+/* ===== Sonidos (sintetizados, sin archivos) ===== */
+function sonidoOn() { return ls.get(K.sonido, true) !== false; }
+function tono(freq, ini, dur, tipo, vol) {
+  if (!audio || !sonidoOn()) return;
+  try {
+    const o = audio.createOscillator(), g = audio.createGain(), s = audio.currentTime + ini;
+    o.type = tipo || 'sine'; o.frequency.setValueAtTime(freq, s);
+    o.connect(g); g.connect(audio.destination);
+    g.gain.setValueAtTime(0.0001, s); g.gain.exponentialRampToValueAtTime(vol || 0.2, s + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, s + dur);
+    o.start(s); o.stop(s + dur + 0.03);
+  } catch (e) {}
+}
+function ruido(ini, dur, vol) {
+  if (!audio || !sonidoOn()) return;
+  try {
+    const n = Math.floor(audio.sampleRate * dur), b = audio.createBuffer(1, n, audio.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3) * (Math.random() < 0.25 ? 1 : 0.2);
+    const src = audio.createBufferSource(), f = audio.createBiquadFilter(), g = audio.createGain();
+    src.buffer = b; f.type = 'highpass'; f.frequency.value = 1400; g.gain.value = vol || 0.25;
+    src.connect(f); f.connect(g); g.connect(audio.destination); src.start(audio.currentTime + ini);
+  } catch (e) {}
+}
+const DO = 523.25, MI = 659.25, SOL = 783.99, DO2 = 1046.5, MI2 = 1318.5, SOL2 = 1568;
+const SFX = {
+  hecho() { tono(880, 0, 0.08, 'triangle', 0.16); tono(1320, 0.05, 0.11, 'triangle', 0.14); },
+  vuelta() { [DO, MI, SOL, DO2].forEach((f, i) => tono(f, 0.12 + i * 0.075, 0.2, 'triangle', 0.2)); },
+  circuito() {
+    tono(SOL, 0, 0.1, 'square', 0.09); tono(SOL, 0.13, 0.1, 'square', 0.09);
+    [DO, MI, SOL, DO2].forEach(f => tono(f, 0.28, 1.0, 'triangle', 0.13)); tono(SOL2, 0.28, 0.7, 'sine', 0.07);
+    [0.55, 0.95, 1.35].forEach(t => ruido(t, 0.4, 0.18));
+  },
+  final() {
+    [[DO, 0], [MI, 0.12], [SOL, 0.24], [DO2, 0.36], [SOL, 0.52], [DO2, 0.64]].forEach(([f, t]) => tono(f, t, 0.16, 'square', 0.08));
+    [DO, MI, SOL, DO2, MI2].forEach(f => tono(f, 0.82, 1.4, 'triangle', 0.11));
+    [0.9, 1.25, 1.6, 1.95, 2.3].forEach(t => ruido(t, 0.45, 0.2));
+  },
+  tick() { tono(1000, 0, 0.05, 'square', 0.07); },
+  go() { tono(660, 0, 0.1, 'square', 0.12); tono(990, 0.11, 0.22, 'square', 0.12); },
+  cambio() { tono(740, 0, 0.12, 'triangle', 0.2); tono(554, 0.14, 0.2, 'triangle', 0.2); },
+  fin() { tono(SOL, 0, 0.12, 'triangle', 0.2); tono(DO2, 0.12, 0.3, 'triangle', 0.2); }
+};
+
+/* ===== Festejos ===== */
+const NUM_EMOJI = ['0️⃣', '1️⃣', '2️⃣', '3️⃣', '4️⃣', '5️⃣', '6️⃣', '7️⃣', '8️⃣', '9️⃣', '🔟'];
+function menosMovimiento() { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } }
+function capaFiesta() {
+  let f = $('#fiesta');
+  if (!f) { f = document.createElement('div'); f.id = 'fiesta'; f.setAttribute('aria-hidden', 'true'); document.body.appendChild(f); }
+  return f;
+}
+function mensajeFiesta(txt, ms) {
+  const m = document.createElement('div');
+  m.className = 'fiesta-msg'; m.textContent = txt; m.style.setProperty('--dur', (ms || 2400) + 'ms');
+  capaFiesta().appendChild(m);
+  setTimeout(() => m.remove(), (ms || 2400) + 100);
+}
+function lluvia(emojis, n) {
+  if (menosMovimiento()) return;
+  const f = capaFiesta();
+  for (let i = 0; i < n; i++) {
+    const s = document.createElement('span');
+    s.className = 'cae'; s.textContent = emojis[i % emojis.length];
+    s.style.left = (Math.random() * 92) + 'vw';
+    s.style.setProperty('--d', (1.2 + Math.random() * 1.1).toFixed(2) + 's');
+    s.style.setProperty('--r', (Math.random() * 0.8).toFixed(2) + 's');
+    s.style.setProperty('--t', (1.7 + Math.random() * 1.7).toFixed(2) + 'rem');
+    s.style.setProperty('--g', Math.round((Math.random() * 2 - 1) * 260) + 'deg');
+    f.appendChild(s);
+    setTimeout(() => s.remove(), 3400);
+  }
+}
+// Confeti desde los costados + fuegos artificiales, en un canvas
+function fuegos(intensidad) {
+  if (menosMovimiento()) return;
+  const f = capaFiesta(), cv = document.createElement('canvas');
+  const g = cv.getContext && cv.getContext('2d');
+  if (!g) return;
+  f.appendChild(cv);
+  const dpr = Math.min(2, window.devicePixelRatio || 1), W = innerWidth, H = innerHeight;
+  cv.width = W * dpr; cv.height = H * dpr; g.scale(dpr, dpr);
+  const css = getComputedStyle(document.documentElement);
+  const cols = ['--accion', '--hecho', '--descanso', '--alerta', '--acento-txt'].map(v => css.getPropertyValue(v).trim()).filter(Boolean)
+    .concat(['#FFD166', '#FF6B9A', '#7BDFF2', '#B9F18C']);
+  const P = [];
+  for (let i = 0; i < 80 * intensidad; i++) {
+    const izq = i % 2 === 0;
+    P.push({ tipo: 'c', x: izq ? -10 : W + 10, y: H * (0.6 + Math.random() * 0.25), vx: (izq ? 1 : -1) * (3 + Math.random() * 7), vy: -(9 + Math.random() * 10),
+      g: 0.3, w: 6 + Math.random() * 6, h: 9 + Math.random() * 8, r: Math.random() * 6, vr: (Math.random() - 0.5) * 0.45, c: cols[i % cols.length] });
+  }
+  const estallidos = [];
+  for (let k = 0; k < Math.round(3 * intensidad); k++) estallidos.push({ t: 300 + k * 380, x: W * (0.15 + Math.random() * 0.7), y: H * (0.12 + Math.random() * 0.3) });
+  const t0 = performance.now();
+  let hechos = 0;
+  function explotar(e) {
+    const c = cols[Math.floor(Math.random() * cols.length)], n = 48;
+    for (let i = 0; i < n; i++) {
+      const a = Math.PI * 2 * i / n, v = 2.2 + Math.random() * 3.4;
+      P.push({ tipo: 'f', x: e.x, y: e.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 0.055, c, vida: 1, dec: 0.011 + Math.random() * 0.01 });
+    }
+  }
+  function cuadro(ts) {
+    const t = ts - t0;
+    g.clearRect(0, 0, W, H);
+    while (hechos < estallidos.length && t >= estallidos[hechos].t) explotar(estallidos[hechos++]);
+    for (let i = P.length - 1; i >= 0; i--) {
+      const q = P[i];
+      q.vy += q.g; q.vx *= q.tipo === 'c' ? 0.99 : 0.985; q.x += q.vx; q.y += q.vy;
+      if (q.tipo === 'c') {
+        if (q.y > H + 40) { P.splice(i, 1); continue; }
+        q.r += q.vr;
+        g.save(); g.translate(q.x, q.y); g.rotate(q.r); g.fillStyle = q.c;
+        g.fillRect(-q.w / 2, -q.h / 2, q.w, q.h * Math.abs(Math.cos(q.r * 2)) + 2); g.restore();
+      } else {
+        q.vida -= q.dec;
+        if (q.vida <= 0) { P.splice(i, 1); continue; }
+        g.globalAlpha = q.vida; g.fillStyle = q.c; g.beginPath(); g.arc(q.x, q.y, 2.6, 0, 7); g.fill(); g.globalAlpha = 1;
+      }
+    }
+    if ((hechos < estallidos.length || P.length) && t < 7000) requestAnimationFrame(cuadro); else cv.remove();
+  }
+  requestAnimationFrame(cuadro);
+}
+function celebrarVuelta(n) {
+  SFX.vuelta();
+  if (navigator.vibrate) navigator.vibrate(60);
+  lluvia([NUM_EMOJI[n] || '⭐'], 26);
+}
+function celebrarCircuito(bi) {
+  const bl = bloquesSesion()[bi];
+  SFX.circuito();
+  if (navigator.vibrate) navigator.vibrate([90, 60, 90, 60, 200]);
+  mensajeFiesta(`🎉 ¡${bl && bl.tipo === 'series' ? 'Ejercicio' : 'Circuito'} ${bi + 1} completo!`);
+  fuegos(1);
+}
+function celebrarFinal() {
+  SFX.final();
+  if (navigator.vibrate) navigator.vibrate([120, 60, 120, 60, 120, 60, 300]);
+  mensajeFiesta('🏆 ¡Entrenamiento completo!', 3000);
+  fuegos(2);
+  lluvia(['🏆', '💪', '🔥', '⭐', '🎉'], 30);
+}
+// revisar() y festejar si se cerró una vuelta o un circuito
+function avanzar() {
+  const antes = { v: S.vuelta, bi: S.bi, fase: S.fase };
+  revisar();
+  if (S.fase === 'esfuerzo' && antes.fase === 'entreno' && S.bi === antes.bi) celebrarCircuito(antes.bi);
+  else if (S.fase === 'entreno' && S.bi === antes.bi && S.vuelta > antes.v) celebrarVuelta(S.vuelta - 1);
 }
 
 /* ===== Descanso ===== */
@@ -820,12 +1040,14 @@ function pintarDescanso() {
   const bl = bloqueActual();
   const C = 2 * Math.PI * 46;
   $('#capa').innerHTML = `
-    <div class="descanso" role="dialog" aria-label="Descanso">
-      <p class="suave">Descanso. Después: vuelta ${S.vuelta} de ${bl.vueltas}</p>
+    <div class="descanso pausa" role="dialog" aria-label="Descanso">
+      <p class="p-emoji" aria-hidden="true">😮‍💨</p>
+      <p class="p-tit">¡Vuelta ${S.vuelta - 1} lista!</p>
+      <p class="suave" style="margin-top:4px">Descansá. Después: vuelta ${S.vuelta} de ${bl.vueltas}</p>
       <div class="anillo">
         <svg viewBox="0 0 100 100" aria-hidden="true">
-          <circle cx="50" cy="50" r="46" fill="none" stroke="var(--linea)" stroke-width="5"/>
-          <circle id="arco" cx="50" cy="50" r="46" fill="none" stroke="var(--descanso)" stroke-width="5" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="0"/>
+          <circle class="pista" cx="50" cy="50" r="46" fill="none" stroke="var(--linea)" stroke-width="5"/>
+          <circle class="arco" id="arco" cx="50" cy="50" r="46" fill="none" stroke="var(--descanso)" stroke-width="5" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="0"/>
         </svg>
         <div class="cuenta" id="cuenta">${restan}</div>
       </div>
@@ -835,11 +1057,15 @@ function pintarDescanso() {
       </div>
     </div>`;
   clearInterval(tick);
+  let segVisto = null;
   const actualizar = () => {
     const r = (S.descansoHasta - Date.now()) / 1000;
     if (r <= 0) { terminarDescanso(true); return; }
-    const c = $('#cuenta'), a = $('#arco');
-    if (c) c.textContent = Math.ceil(r);
+    const c = $('#cuenta'), a = $('#arco'), seg = Math.ceil(r);
+    if (c && seg !== segVisto) {
+      segVisto = seg; c.textContent = seg; c.classList.toggle('fin', seg <= 3);
+      if (seg <= 3) SFX.tick();
+    }
     if (a) a.setAttribute('stroke-dashoffset', String(C * (1 - r / (S.descansoTotal || 60))));
   };
   actualizar();
@@ -858,7 +1084,7 @@ function desbloquearAudio() {
 }
 function sonar() {
   if (navigator.vibrate) navigator.vibrate([220, 120, 220]);
-  if (!audio) return;
+  if (!audio || !sonidoOn()) return;
   [0, 0.28].forEach(t => {
     const o = audio.createOscillator(), g = audio.createGain(), s = audio.currentTime + t;
     o.frequency.value = 880; o.connect(g); g.connect(audio.destination);
@@ -982,7 +1208,8 @@ function vEntreno() {
   return `
     <div class="barra">
       <button class="btn-t" data-a="inicio">Inicio</button>
-      <span class="cond" style="font-size:1.2rem">Día ${S.dia}</span>
+      <span style="display:flex;align-items:center;gap:6px"><span class="cond" style="font-size:1.2rem">Día ${S.dia}</span>
+        <button class="btn-t" style="min-width:40px" data-a="sonido" aria-label="${sonidoOn() ? 'Silenciar sonidos' : 'Activar sonidos'}">${sonidoOn() ? '🔊' : '🔇'}</button></span>
       <button class="btn-t" data-a="terminar">Terminar</button>
     </div>
     <div class="progreso">
@@ -997,10 +1224,10 @@ function vEntreno() {
 
 // Mientras hacés otro circuito, recordatorio corto de lo que quedó pendiente de circuitos anteriores
 function vAvisoPendientes() {
-  const pend = pendientesSesion().filter(p => p.bi !== S.bi);
+  const pend = pendientesSesion().filter(p => p.bi !== S.bi && modoRecordatorio(p.motivo) === 'siempre');
   if (!pend.length) return '';
   return `<div class="aviso-pend">${pend.map(p => `<div class="fila" style="gap:8px">
-      <p class="chico" style="flex:1">Pendiente: <b>${esc(nombreEj(p.ej))}</b></p>
+      <p class="chico" style="flex:1">Máquina ocupada: <b>${esc(nombreEj(p.ej))}</b></p>
       <button class="btn-t chico" style="flex:0 0 auto;width:auto" data-a="recuperar" data-k="${esc(p.k)}">Hacerlo ahora</button>
     </div>`).join('')}</div>`;
 }
@@ -1041,8 +1268,9 @@ function vTarjeta(item) {
       ${conPeso ? paso(ej, 'peso', b.peso, modoPeso(item) === 'c/u' ? 'kg c/u' : 'kg') : ''}
       ${paso(ej, 'reps', b.reps, unidadReps(item))}
     </div>
-    ${item.unidad === 'seg' ? `<div class="acciones-ej">
-      <button class="btn timer-btn" data-a="timerEj" data-ej="${esc(ej)}">Iniciar ${fmtNum(b.reps)} s</button>
+    ${item.unidad === 'seg' ? `<button class="chip-lados" data-a="toggleLados" data-ej="${esc(ej)}" aria-pressed="${dosLados(item, ej)}">↔ Timer de los dos lados</button>
+    <div class="acciones-ej">
+      <button class="btn timer-btn" data-a="timerEj" data-ej="${esc(ej)}">${esc(textoTimer(ej, b.reps))}</button>
       <button class="btn hecho-btn" data-a="hecho" data-ej="${esc(ej)}">Hecho</button></div>`
     : `<button class="btn hecho-btn" data-a="hecho" data-ej="${esc(ej)}">Hecho</button>`}
   </article>`;
@@ -1073,22 +1301,35 @@ function paso(ej, campo, valor, unidad) {
 }
 
 function vPendientes() {
-  const pend = pendientesSesion().filter(p => !(S.pospuestos && S.pospuestos[p.k] === S.bi));
+  const pend = pendientesAMostrar();
   if (!pend.length) return '';
   const ultimoBloque = esUltimoCircuito();
   const txtVueltas = v => v.length === 1 ? `la vuelta ${v[0]}` : `las vueltas ${v.slice(0, -1).join(', ')} y ${v[v.length - 1]}`;
-  return `<div class="recordatorio">
+  const ocupadas = pend.filter(p => modoRecordatorio(p.motivo) === 'siempre');
+  const otros = pend.filter(p => modoRecordatorio(p.motivo) === 'final');
+  const motivoTxt = p => p.motivo && p.motivo !== 'Salteado' ? ` (${esc(p.motivo.toLowerCase())})` : '';
+  return `${ocupadas.length ? `<div class="recordatorio">
     <h3>Te quedó pendiente</h3>
     <p class="suave chico">Fijate si se liberó la máquina antes de seguir.</p>
-    ${pend.map(p => `<div class="pend-item">
+    ${ocupadas.map(p => `<div class="pend-item">
       <p><b>${esc(nombreEj(p.ej))}</b></p>
-      <p class="suave chico">Salteaste ${txtVueltas(p.vueltas)}${p.motivo ? ` (${esc(p.motivo.toLowerCase())})` : ''}</p>
+      <p class="suave chico">Salteaste ${txtVueltas(p.vueltas)} (máquina ocupada)</p>
       <button class="btn btn-p" style="margin-top:10px" data-a="recuperar" data-k="${esc(p.k)}">Ya se liberó, lo hago</button>
       <div class="fila">${ultimoBloque ? '' : `<button class="btn btn-s" data-a="posponerPend" data-k="${esc(p.k)}">Sigue ocupada</button>`}
         <button class="btn btn-s" data-a="dejarPend" data-k="${esc(p.k)}">No lo voy a hacer</button></div>
       ${ultimoBloque ? '' : '<p class="suave chico" style="margin-top:8px">Si sigue ocupada, te lo vuelvo a recordar al terminar el próximo circuito.</p>'}
     </div>`).join('')}
-  </div>`;
+  </div>` : ''}
+  ${otros.length ? `<div class="recordatorio">
+    <h3>Antes de terminar…</h3>
+    <p class="suave chico">Salteaste ${otros.length === 1 ? 'este ejercicio' : 'estos ejercicios'}. Si te da, todavía podés hacerlo.</p>
+    ${otros.map(p => `<div class="pend-item">
+      <p><b>${esc(nombreEj(p.ej))}</b></p>
+      <p class="suave chico">Salteaste ${txtVueltas(p.vueltas)}${motivoTxt(p)}</p>
+      <div class="fila"><button class="btn btn-s" data-a="dejarPend" data-k="${esc(p.k)}">Dejarlo así</button>
+        <button class="btn btn-p" data-a="recuperar" data-k="${esc(p.k)}">Cambié de opinión, lo hago</button></div>
+    </div>`).join('')}
+  </div>` : ''}`;
 }
 
 function vRecuperar() {
@@ -1108,7 +1349,7 @@ function vRecuperar() {
         ${conPeso ? paso(r.ej, 'peso', b.peso, modoPeso(item) === 'c/u' ? 'kg c/u' : 'kg') : ''}
         ${paso(r.ej, 'reps', b.reps, unidadReps(item))}
       </div>
-      ${item.unidad === 'seg' ? `<button class="btn timer-btn" style="margin-bottom:10px" data-a="timerEj" data-ej="${esc(r.ej)}">Iniciar ${fmtNum(b.reps)} s</button>` : ''}
+      ${item.unidad === 'seg' ? `<button class="btn timer-btn" style="margin-bottom:10px" data-a="timerEj" data-ej="${esc(r.ej)}">${esc(textoTimer(r.ej, b.reps))}</button>` : ''}
       <button class="btn hecho-btn" data-a="hechoRecup">Hecho, vuelta ${v}</button>
     </article>`;
 }
@@ -1263,7 +1504,10 @@ function pintarConfirmarFin() {
   $('#capa').innerHTML = `<div class="hoja" role="dialog" aria-label="Terminar entrenamiento">
     <h3>¿Terminar el entrenamiento?</h3>
     <p class="suave">Lo que marcaste se guarda. Lo que falta queda como no hecho.</p>
-    ${S && pendientesSesion().length ? `<p style="margin-top:10px">Ojo: tenés ${pendientesSesion().length} ${pendientesSesion().length === 1 ? 'ejercicio salteado' : 'ejercicios salteados'} sin recuperar: ${esc(pendientesSesion().map(p => nombreEj(p.ej)).join(', '))}.</p>` : ''}
+    ${(() => {
+      const pp = S ? pendientesSesion().filter(p => modoRecordatorio(p.motivo) !== 'nunca') : [];
+      return pp.length ? `<p style="margin-top:10px">Ojo: tenés ${pp.length} ${pp.length === 1 ? 'ejercicio salteado' : 'ejercicios salteados'} que podrías recuperar: ${esc(pp.map(p => nombreEj(p.ej)).join(', '))}.</p>` : '';
+    })()}
     <button class="btn btn-p" data-a="terminarSi">Terminar</button>
     <button class="btn btn-t" data-a="cerrarCapa">Seguir entrenando</button></div>`;
 }
@@ -1300,7 +1544,7 @@ const A = {
     const input = document.querySelector(`input[data-ej="${CSS.escape(d.ej)}"][data-c="${c}"]`);
     if (input) input.value = fmtNum(b[c]);
     const tb = document.querySelector(`[data-a="timerEj"][data-ej="${CSS.escape(d.ej)}"]`);
-    if (tb && c === 'reps') tb.textContent = `Iniciar ${fmtNum(b[c])} s`;
+    if (tb && c === 'reps') tb.textContent = textoTimer(d.ej, b[c]);
   },
   hecho(d) {
     const item = itemDe(d.ej), b = borrador(item), rep = S.reemplazos[d.ej];
@@ -1309,7 +1553,8 @@ const A = {
       estado: rep ? 'reemplazado' : 'hecho', peso, reps: b.reps,
       reemplazo: rep ? rep.nombre : '', motivo: rep ? rep.motivo : '', ts: ahora()
     };
-    revisar(); guardarS(); render();
+    SFX.hecho();
+    avanzar(); guardarS(); render();
     if (S.descansoHasta) pintarDescanso();
   },
   corregir(d) {
@@ -1332,7 +1577,7 @@ const A = {
     const todas = ($('#todas') || {}).checked;
     S.marcas[clave(S.bi, S.vuelta, ej)] = { estado: 'salteado', motivo: op.motivo || '', peso: null, reps: null, ts: ahora() };
     if (todas) S.omitir[ej] = op.motivo || 'Salteado';
-    cerrarCapa(); revisar(); guardarS(); render();
+    cerrarCapa(); avanzar(); guardarS(); render();
     if (S.descansoHasta) pintarDescanso();
   },
   cerrarCapa() { cerrarCapa(); },
@@ -1340,6 +1585,18 @@ const A = {
   saltarDescanso() { terminarDescanso(false); },
   esf(d) { S.esf[S.bi] = S.esf[S.bi] || {}; S.esf[S.bi][d.ej] = S.esf[S.bi][d.ej] === d.v ? '' : d.v; guardarS(); render(); },
   guardarBloque() { cerrarBloque(); },
+  sonido() {
+    const on = !sonidoOn();
+    ls.set(K.sonido, on); render();
+    if (on) { desbloquearAudio(); SFX.hecho(); }
+    aviso(on ? 'Sonidos activados' : 'Sonidos silenciados');
+  },
+  toggleLados(d) {
+    const item = itemDe(d.ej);
+    S.lados = S.lados || {};
+    S.lados[d.ej] = !dosLados(item, d.ej);
+    guardarS(); render();
+  },
   recuperar(d) {
     const p = pendientesSesion().find(x => x.k === d.k);
     if (!p) return;
@@ -1402,7 +1659,7 @@ document.addEventListener('input', e => {
     if (item) {
       draft(t.dataset.ej)[t.dataset.c] = num(t.value); guardarS();
       const tb = document.querySelector(`[data-a="timerEj"][data-ej="${CSS.escape(t.dataset.ej)}"]`);
-      if (tb && t.dataset.c === 'reps') tb.textContent = `Iniciar ${t.value || 0} s`;
+      if (tb && t.dataset.c === 'reps') tb.textContent = textoTimer(t.dataset.ej, num(t.value) || 0);
     }
   }
   if (t.id === 'reemplazo' && op) op.nombre = t.value;
