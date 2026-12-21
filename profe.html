@@ -100,7 +100,7 @@
   --tinta:#F3F5F9; --suave:#9AA2B4; --linea:#2A2F3B;
   --accion:#E3262F; --sobre-accion:#FFFFFF; --acento-txt:#FF5A61;
   --hecho:#2E6FE6; --sobre-hecho:#FFFFFF; --hecho-suave:#142441; --hecho-txt:#6FA0FF;
-  --descanso:#E9ECF2; --descanso-suave:#1E222C; --alerta:#FF5A61;
+  --descanso:#F5C518; --descanso-suave:#2A2414; --alerta:#FF5A61;
   --heroe:linear-gradient(90deg,#E3262F,#2E6FE6);
   color-scheme:dark;
 }
@@ -750,7 +750,7 @@ function vItemEd(it, di, bi, ii, total, nVueltas) {
         <select class="campo-c" data-c="peso_modo" ${ref}><option value="total" ${it.peso_modo !== 'c/u' ? 'selected' : ''}>kg</option><option value="c/u" ${it.peso_modo === 'c/u' ? 'selected' : ''}>kg c/u</option></select>
       </span></label>
     </div>
-    <label class="check"><input type="checkbox" data-c="por_lado" ${ref} ${it.por_lado ? 'checked' : ''}> <span>Por lado (ej.: 8/8)</span></label>
+    <label class="check"><input type="checkbox" data-c="por_lado" ${ref} ${it.por_lado ? 'checked' : ''}> <span>Por lado (8/8, o con tiempo: plancha lateral 30 s de cada lado)</span></label>
     <div class="item-extras">
       <button class="chip-ed ${it.nota ? 'activo' : ''}" data-a="toggleNota" ${ref} aria-expanded="${!!(it._verNota || it.nota)}">📝 Nota${it.nota ? ' ✓' : ''}</button>
       <button class="chip-ed ${tieneProg(it) ? 'activo' : ''}" data-a="toggleProg" ${ref} aria-expanded="${!!(it._verProg || tieneProg(it))}">📈 Progresión${tieneProg(it) ? ' ✓' : ''}</button>
